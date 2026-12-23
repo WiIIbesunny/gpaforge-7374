@@ -1,0 +1,24 @@
+{
+  "name": "gpaforge",
+  "version": "1.0.0",
+  "description": "Multi-rule GPA calculator: 4.0/4.3/5.0 scales, transcript parsing, verification - 100% client-side",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Open index.html in browser for manual testing\""
+  },
+  "keywords": [
+    "gpa-calculator",
+    "transcript-parser",
+    "grade-point-average",
+    "university",
+    "student-tools",
+    "offline",
+    "china-universities"
+  ],
+  "author": "Project Contributors <project@example.invalid>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WiIIbesunny/gpaforge.git"
+  }
+}

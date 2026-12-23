@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPAForge - 多规则GPA计算器</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 GPAForge</h1>
+            <p class="subtitle">多规则 · 成绩单解析 · 差异校验 · 离线安全</p>
+        </header>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="config-section">
+                    <h3>⚙️ 计算规则</h3>
+                    
+                    <div class="config-group">
+                        <label>GPA 制度：</label>
+                        <select id="gpaScale">
+                            <option value="4.0">4.0 制（标准）</option>
+                            <option value="4.3">4.3 制（部分高校）</option>
+                            <option value="5.0">5.0 制（少数高校）</option>
+                        </select>
+                    </div>
+
+                    <div class="config-group">
+                        <label>分数-绩点映射：</label>
+                        <select id="mappingRule">
+                            <option value="standard">标准规则（90-4.0）</option>
+                            <option value="linear">线性映射（连续）</option>
+                            <option value="custom">自定义...</option>
+                        </select>
+                    </div>
+
+                    <div class="config-group">
+                        <label>重修策略：</label>
+                        <select id="retakePolicy">
+                            <option value="highest">取最高分</option>
+                            <option value="latest">取最新分数</option>
+                            <option value="average">平均分</option>
+                            <option value="all">全部计入</option>
+                        </select>
+                    </div>
+
+                    <div class="config-group">
+                        <label>及格线：</label>
+                        <input type="number" id="passingGrade" value="60" min="0" max="100">
+                    </div>
+
+                    <div class="config-group">
+                        <label>
+                            <input type="checkbox" id="excludeFailed">
+                            排除不及格课程
+                        </label>
+                    </div>
+                </div>
+
+                <div class="import-section">
+                    <h3>📋 成绩导入</h3>
+                    <textarea id="transcriptInput" placeholder="粘贴成绩单文本（格式示例）：&#10;高等数学A 5 92&#10;大学英语 4 85&#10;线性代数 3 78&#10;...&#10;&#10;格式：课程名 学分 分数（每行一门）"></textarea>
+                    <div class="import-buttons">
+                        <button class="btn btn-primary" id="parseBtn">解析成绩单</button>
+                        <button class="btn btn-secondary" id="clearAllBtn">清空全部</button>
+                    </div>
+                </div>
+
+                <div class="export-section">
+                    <h3>💾 导出数据</h3>
+                    <div class="export-buttons">
+                        <button class="btn btn-secondary" id="exportJsonBtn">导出 JSON</button>
+                        <button class="btn btn-secondary" id="exportCsvBtn">导出 CSV</button>
+                        <button class="btn btn-secondary" id="importJsonBtn">导入 JSON</button>
+                    </div>
+                    <input type="file" id="importJsonFile" accept=".json" hidden>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="course-list-section">
+                    <div class="section-header">
+                        <h3>📖 课程列表</h3>
+                        <button class="btn btn-primary btn-sm" id="addCourseBtn">+ 添加课程</button>
+                    </div>
+                    
+                    <div class="course-list" id="courseList">
+                        <div class="empty-state">
+                            <p>暂无课程数据</p>
+                            <p class="hint">点击「添加课程」或粘贴成绩单文本</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-section">
+                    <h3>📊 计算结果</h3>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <span class="result-label">总学分：</span>
+                            <span class="result-value" id="totalCredits">0.0</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">已修学分：</span>
+                            <span class="result-value" id="earnedCredits">0.0</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">加权平均分：</span>
+                            <span class="result-value" id="weightedScore">0.0</span>
+                        </div>
+                        <div class="result-item highlight">
+                            <span class="result-label">GPA：</span>
+                            <span class="result-value" id="gpaValue">0.000</span>
+                        </div>
+                    </div>
+
+                    <div class="verification-section" id="verificationSection" style="display: none;">
+                        <h4>🔍 差异校验</h4>
+                        <div class="verification-input">
+                            <label>学校官方 GPA：</label>
+                            <input type="number" id="officialGpa" placeholder="输入官方 GPA" step="0.01">
+                            <button class="btn btn-primary btn-sm" id="verifyBtn">对比</button>
+                        </div>
+                        <div class="verification-result" id="verificationResult"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="course-modal" id="courseModal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalTitle">添加课程</h3>
+                    <button class="modal-close" id="modalClose">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>课程名称：</label>
+                        <input type="text" id="courseName" placeholder="例如：高等数学A">
+                    </div>
+                    <div class="form-group">
+                        <label>学分：</label>
+                        <input type="number" id="courseCredits" placeholder="例如：4" step="0.5" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>分数：</label>
+                        <input type="number" id="courseScore" placeholder="例如：92" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>课程类型：</label>
+                        <select id="courseType">
+                            <option value="required">必修课</option>
+                            <option value="elective">选修课</option>
+                            <option value="general">通识课</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="isRetake">
+                            重修课程
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" id="saveCourseBtn">保存</button>
+                    <button class="btn btn-secondary" id="cancelCourseBtn">取消</button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>⚡ 所有计算在浏览器本地完成，成绩数据不上传 | 🔒 100% 离线安全</p>
+        </footer>
+    </div>
+
+    <script src="calculator.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
